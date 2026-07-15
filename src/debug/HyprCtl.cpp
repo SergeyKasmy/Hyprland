@@ -38,6 +38,7 @@ using namespace Hyprutils::OS;
 #include "../config/ConfigValue.hpp"
 #include "../config/shared/parserUtils/ParserUtils.hpp"
 #include "../config/shared/complex/ComplexDataTypes.hpp"
+#include "../config/shared/actions/ConfigActions.hpp"
 #include "../config/shared/inotify/ConfigWatcher.hpp"
 #include "../config/shared/workspace/WorkspaceRuleManager.hpp"
 #include "../config/shared/monitor/MonitorRuleManager.hpp"
@@ -1456,6 +1457,23 @@ static std::string dispatchSeterror(eHyprCtlOutputFormat format, std::string req
     return "ok";
 }
 
+static std::string dispatchSetProp(eHyprCtlOutputFormat format, std::string request) {
+    CVarList vars(request, 4, ' ');
+
+    if (vars.size() < 4)
+        return "not enough args, expected: setprop <window> <prop> <value>";
+
+    const auto PWINDOW = g_pCompositor->getWindowByRegex(vars[1]);
+    if (!PWINDOW)
+        return "window not found";
+
+    auto result = Config::Actions::setProp(vars[2], vars.join(" ", 3), PWINDOW);
+    if (!result.has_value())
+        return result.error().message;
+
+    return "ok";
+}
+
 static std::string dispatchGetProp(eHyprCtlOutputFormat format, std::string request) {
     CVarList vars(request, 0, ' ');
 
@@ -2025,6 +2043,7 @@ CHyprCtl::CHyprCtl() {
     registerCommand(SHyprCtlCommand{"plugin", false, dispatchPlugin});
     registerCommand(SHyprCtlCommand{"notify", false, dispatchNotify});
     registerCommand(SHyprCtlCommand{"dismissnotify", false, dispatchDismissNotify});
+    registerCommand(SHyprCtlCommand{"setprop", false, dispatchSetProp});
     registerCommand(SHyprCtlCommand{"getprop", false, dispatchGetProp});
     registerCommand(SHyprCtlCommand{"seterror", false, dispatchSeterror});
     registerCommand(SHyprCtlCommand{"switchxkblayout", false, switchXKBLayoutRequest});
